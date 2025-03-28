@@ -6,7 +6,7 @@ const controls = document.getElementById('controls');
 const assetPromptInput = document.getElementById('asset-prompt');
 const addAssetBtn = document.getElementById('add-asset-btn');
 const loadingOverlay = document.getElementById('loading-overlay');
-const loadingMessage = document.getElementById('loading-message');
+const loadingMessage = document.getElementById('loading-message'); 
 const characterCreator = document.getElementById('character-creator');
 const characterPromptInput = document.getElementById('character-prompt');
 const generateCharacterBtn = document.getElementById('generate-character-btn');
@@ -17,14 +17,14 @@ const confirmCharacterBtn = document.getElementById('confirm-character-btn');
 const characterPreviewText = characterPreview.querySelector('p');
 
 const room = new WebsimSocket();
-let worldOffset = 0;
-let playerWorldX = window.innerWidth / 2;
-let targetWorldOffset = 0;
+let worldOffset = 0; 
+let playerWorldX = window.innerWidth / 2; 
+let targetWorldOffset = 0; 
 let generatedCharacterUrl = null;
-let processedCharacterDataUrl = null;
-let gameInitialized = false;
-let animationFrameId = null;
-let playerUpdateTimeout = null;
+let processedCharacterDataUrl = null; 
+let gameInitialized = false; 
+let animationFrameId = null; 
+let playerUpdateTimeout = null; 
 
 
 // --- Utility Functions ---
@@ -41,27 +41,27 @@ function hideLoading() {
 async function removeWhiteBackground(imageUrl) {
     return new Promise((resolve, reject) => {
         const img = new Image();
-        img.crossOrigin = "Anonymous";
+        img.crossOrigin = "Anonymous"; 
         img.onload = () => {
             const canvas = characterCanvas;
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            const targetWidth = Math.min(img.width, 200);
+            const targetWidth = Math.min(img.width, 200); 
             const targetHeight = (img.height / img.width) * targetWidth;
             canvas.width = targetWidth;
             canvas.height = targetHeight;
 
+            console.log("Drawing image to canvas:", img.width, img.height, "->", canvas.width, canvas.height);
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
             try {
                 const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                 const data = imageData.data;
-                const tolerance = 40;
-                const visited = new Uint8Array(canvas.width * canvas.height);
+                const tolerance = 40; 
+                const visited = new Uint8Array(canvas.width * canvas.height); 
 
-                // Initial points for flood fill (corners)
                 const queue = [
                     [0, 0], [canvas.width - 1, 0], [0, canvas.height - 1], [canvas.width - 1, canvas.height - 1]
-                ]; 
+                 ];
 
                  function getPixelIndex(x, y) {
                      return (y * canvas.width + x);
@@ -69,7 +69,7 @@ async function removeWhiteBackground(imageUrl) {
 
                 function isNearWhite(x, y) {
                     if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) return false;
-                    const index = getPixelIndex(x, y) * 4; 
+                    const index = getPixelIndex(x, y) * 4;
                     return data[index] > 255 - tolerance &&
                            data[index + 1] > 255 - tolerance &&
                            data[index + 2] > 255 - tolerance;
@@ -85,7 +85,7 @@ async function removeWhiteBackground(imageUrl) {
                          continue; 
                     }
 
-                    const pixelIndex = getPixelIndex(x,y); 
+                    const pixelIndex = getPixelIndex(x,y);
                      if (visited[pixelIndex] || !isNearWhite(x, y)) {
                         continue; 
                     }
@@ -104,6 +104,7 @@ async function removeWhiteBackground(imageUrl) {
                  }
 
                 ctx.putImageData(imageData, 0, 0);
+                console.log("Background removal finished, showing canvas.");
                 canvas.style.display = 'block'; 
                 characterImg.style.display = 'none'; 
                 resolve(canvas.toDataURL('image/png')); 
@@ -122,6 +123,7 @@ async function removeWhiteBackground(imageUrl) {
              canvas.style.display = 'none';
              reject(err); 
         };
+        console.log("Setting image src for background removal:", imageUrl);
         img.src = imageUrl; 
     });
 }
@@ -402,6 +404,7 @@ async function addWorldObject() {
             prompt: prompt,
             imageUrl: imageUrl,
             x: placementX,
+            // y position is implicitly handled by CSS (GROUND_Y_PERCENT)
         });
 
         assetPromptInput.value = ''; 
@@ -423,9 +426,10 @@ function initGame() {
 
      controls.style.display = 'flex';
 
-     renderWorld();
+    if (animationFrameId) cancelAnimationFrame(animationFrameId); 
+    renderWorld();
 
-     updatePlayerMovement(); 
+    updatePlayerMovement(); 
 
      window.addEventListener('keydown', handleKeyDown);
      window.addEventListener('keyup', handleKeyUp);
@@ -448,6 +452,7 @@ function initGame() {
 
 
      console.log("Game initialized. Player world X:", playerWorldX, "Camera Offset:", worldOffset);
+
 }
 
 
@@ -457,17 +462,6 @@ async function main() {
         await room.initialize();
         console.log("Websim connection initialized. Client ID:", room.clientId);
         hideLoading();
-
-        room.collection('world_object').subscribe(() => {
-            console.log("World objects updated.");
-        });
-
-        room.subscribePresence(() => {
-             console.log("Presence updated.");
-             const selfPresence = room.presence[room.clientId];
-             if (gameInitialized && selfPresence && typeof selfPresence.x === 'number' && playerWorldX !== selfPresence.x) {
-             }
-        });
 
         const selfPresence = room.presence[room.clientId];
 
